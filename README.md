@@ -17,12 +17,13 @@ make release-qualify
 
 If a custom `EMTP_TOOLCHAIN_DIR` was used, follow the PATH printed by the installer. The exact patch pin is a reproducibility choice; update the pin, official checksums, CI and rerun qualification together when security updates are released.
 
-**Current status:** source candidate targeting Go 1.27.5. The host could not download the new toolchain (DNS failure); no Go 1.27.5 compile or test pass is claimed. Browser SDK standalone tests and independent OpenSSL capability checks passed; previous Go/proxy tests apply only to the earlier checkpoint source. See [TEST_RESULTS.md](TEST_RESULTS.md).
+**Current status:** Go 1.27.5 is available in this environment. The native packages and runnable hardened demo build, and `make pq-assets` compiles the Go/WASM ML-KEM provider. Race/vet, interop, live proxy and real browser qualification have not been rerun for this source. See [TEST_RESULTS.md](TEST_RESULTS.md).
 
 New integration APIs:
 - `NewHardened(Config)`: requires anchored durable peer credentials, mandatory request authorization and PQ; validates an anchored operation ledger when supplied. It does not certify the application, TLS listener or witness infrastructure.
 - `CredentialStore.Recover`: independently authorized generation-CAS fresh-secret replacement, with a recovery reference in the journal. See [RECOVERY.md](docs/RECOVERY.md).
-- `NewDownloadGateway` and `/download.js`: bounded, authenticated pull downloads; see [STREAMING.md](docs/STREAMING.md). Uploads and WebSocket multiplexing remain open.
+- `NewDownloadGateway` and `NewUploadGateway`, with `/download.js` and `/upload.js`: bounded authenticated pull downloads and staged uploads. The application supplies immutable readers and durable upload transactions; WebSocket multiplexing remains open. See [STREAMING.md](docs/STREAMING.md).
+- [Hardened application example](examples/hardenedapp/README.md): includes a runnable local HTTPS browser demo (`go run ./examples/hardenedapp/cmd/demo`) and the production integration pattern for app-owned account/MFA policy, audit, business idempotency and secret delivery. The local demo is not a production identity provider or independent witness.
 - `make pq-wasm-interop` exercises the compiled Go WASM via Node; `make pq-proxies` qualifies the hybrid profile via Nginx/Apache mTLS. Both require the pinned compiler.
 
 
@@ -167,7 +168,7 @@ The server binds ID to principal, route and request digest; it persists pending 
 
 ## Optional ML-KEM-768 + P-256 + peer PSK profile (qualification pending)
 
-The standard `crypto/mlkem` package is a mandatory native compile dependency; there is no old-toolchain fallback. The hybrid suite still requires explicit server and client selection. The pinned Go 1.27.5 toolchain could not be downloaded in this environment, so the native and WASM builds remain unqualified. Before even pilot use, run:
+The standard `crypto/mlkem` package is a mandatory native compile dependency; there is no old-toolchain fallback. The hybrid suite still requires explicit server and client selection. Native and WASM builds now compile with Go 1.27.5; interoperability, standardized vectors and browser qualification remain open. Before even pilot use, run:
 
 ```sh
 go version

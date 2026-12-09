@@ -6,12 +6,12 @@ This is a deployment-qualified **research candidate**, not a cryptographically c
 
 1. Browser -> Go TLS (direct; no trust of forwarded headers).
 2. Browser -> Nginx or Apache TLS -> Go HTTP on **literal loopback only**. The same host must be controlled and isolated. A separate random proxy token plus the immediate TCP peer CIDR and exact forwarded HTTPS scheme authorize ingress. Never expose this backend publicly or on a shared/untrusted network.
-3. Browser -> proxy TLS -> Go TLS with verified backend certificate and the same ingress token/CIDR checks. Use this for a different host; restrict the backend port to the trusted proxy via firewall/security group. The Go CLI refuses non-loopback plaintext backend binding. Backend mTLS is not implemented in this candidate; the independent proxy token authenticates the proxy at the application layer.
+3. Browser -> proxy TLS -> Go TLS with verified backend certificate and the same ingress token/CIDR checks. Use this for a different host; restrict the backend port to the trusted proxy via firewall/security group. The Go CLI refuses non-loopback plaintext backend binding. Optional backend mTLS adds client certificate verification; the independent proxy token is still required.
 4. Browser -> edge -> EMTP -> existing HTTP application via explicitly allowed bridge routes. Bridge terminates the application encryption and sends plaintext to trusted upstream; HTTP allowed only on literal loopback. Existing applications must authorize their own business operations where applicable.
 
 ## Common installation
 
-Build with the pinned Go 1.27.5 toolchain; use `scripts/install-go.sh` and `make check-go`. The current candidate has not compiled on the pinned toolchain because the download was blocked. The earlier checkpoint results were obtained on a different toolchain and are historical. Use a dedicated origin such as `https://secure.example.com`, valid public certificate, no cross-origin API access, and a single Go process per origin. Do not load-balance records across independent processes. Restart invalidates all sessions; a dropped response requires reconnect and application reconciliation, not automatic replay.
+Build with the pinned Go 1.27.5 toolchain; use `scripts/install-go.sh` and `make check-go`. The native source and Go/WASM provider compiled on Go 1.27.5 in this environment; race/vet and full qualification remain open. Earlier checkpoint test results used a different toolchain and are historical. Use a dedicated origin such as `https://secure.example.com`, valid public certificate, no cross-origin API access, and a single Go process per origin. Do not load-balance records across independent processes. Restart invalidates all sessions; a dropped response requires reconnect and application reconciliation, not automatic replay.
 
 ```sh
 # From the project root

@@ -20,8 +20,11 @@ func BrowserDemo() http.Handler {
 			http.Error(w, "method not allowed", 405)
 			return
 		}
+		if r.URL.Path == "/hardened-example" {
+			r.URL.Path = "/hardened-example.html"
+		}
 		switch r.URL.Path {
-		case "/", "/client.js", "/download.js", "/demo.js", "/style.css", "/pq.js", "/wasm_exec.js", "/mlkem.wasm":
+		case "/", "/hardened-example.html", "/client.js", "/download.js", "/upload.js", "/demo.js", "/example.js", "/style.css", "/pq.js", "/wasm_exec.js", "/mlkem.wasm":
 			http.FileServer(http.FS(sub)).ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)

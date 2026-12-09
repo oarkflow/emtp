@@ -1,6 +1,6 @@
 # Authenticated pull-based downloads
 
-`NewDownloadGateway` extends the existing encrypted named-route protocol, without changing its wire version or weakening receipt-bound single-record authorization. It provides read-only segmented downloads through ordinary HTTPS, including Nginx and Apache. It does not implement WebSocket/full-duplex transport, uploads, arbitrary HTTP forwarding, automatic retries or persisted browser transfer state.
+`NewDownloadGateway` and `NewUploadGateway` extend the existing encrypted named-route protocol, without changing its wire version or weakening receipt-bound single-record authorization. They provide bounded segmented downloads and staged uploads through ordinary HTTPS, including Nginx and Apache. They do not implement WebSocket/full-duplex multiplexing, arbitrary HTTP forwarding, automatic retries or persisted browser transfer state.
 
 ## Protocol
 
@@ -30,6 +30,14 @@ cfg.Handler = protected
 
 The application provider must reauthorize the requesting principal and credential for each request, resolve immutable snapshots, assign a new revision whenever bytes or size change, and release resources on error. The gateway closes the returned reader. It never accepts a URL or creates a filesystem path. If the underlying bytes can change while reusing the same revision, this design cannot provide file snapshot consistency. Do not use ordinary mutable files with a static revision. The app must qualify snapshot and authorization behavior, storage confidentiality and limits. Read-only requests should not be registered as durable business-operation routes.
 
+## Uploads
+
+Uploads use five named routes: `emtp.upload.begin` with `[resourceID,size]`, `emtp.upload.status` with `[uploadID]`, `emtp.upload.chunk` with `[uploadID,offset,base64urlBytes]`, and `emtp.upload.commit` / `emtp.upload.abort` with `[uploadID]`. The maximum chunk is 256 KiB and declared size is bounded to 1 TiB. Chunk requests must be exactly sequential; repeated, skipped, overlapping or oversized offsets fail. Every route requires peer mode and calls an application authorization callback.
+
+`NewUploadGateway` intentionally delegates durable staging and atomic publication to the application. `UploadTransaction.Append` must compare the expected offset and durably store bytes before it returns. `Commit` must publish only a complete upload atomically and be idempotent after an uncertain acknowledgement; `Abort` must also be idempotent. `OpenUpload` must verify upload ownership against principal, credential ID and generation and reopen the durable transaction after process restart. The application's store must expire abandoned transfers, enforce quotas and avoid interpreting an ID as a path. A lost response can leave the client uncertain; use `emtp.upload.status` from a new authenticated session to obtain the durable offset, then continue from that byte with the same source. Never resend an old chunk on a new session without checking status.
+
+Browser helper: `uploadStream(client, resourceID, readable, {size})` sends one bounded record at a time. To resume, provide `uploadID` and a stream positioned at the reported offset, and independently ensure it is the exact same source content; matching size alone is insufficient. On cancellation or uncertain delivery, do not silently retry or commit; reconnect, reauthorize and query status. `abortUpload` explicitly retires a staged transfer. The upload record stream reveals lengths and timing, and does not replace HTTPS.
+
 ## Browser integration
 
 ```javascript
@@ -45,4 +53,4 @@ await stream.pipeTo(sink);
 
 The stream is pulled with high-water mark zero, with one bounded authenticated chunk in progress. Do not run simultaneous requests on the same session. Cancelling the stream stops additional requests; an already in-flight record may complete to preserve the receipt state, but its bytes are not enqueued after cancellation. Abort does not undo remote reads. Reconnect does not silently resume; the application must revalidate the revision, authorization and partial destination. Large results should be consumed incrementally, not assembled into an unbounded Blob. A `ReadableStream` is not itself a file-system API. Metadata and offsets are encrypted inside EMTP records, but TLS and record sizes/timing still reveal traffic patterns.
 
-`tests/download.mjs` checks SDK behavior using a mock client. `download_test.go` exercises handler validation and protected-record integration when the pinned Go toolchain is available. Real browser and proxy streaming qualification remains open.
+`tests/download.mjs` checks download SDK behavior using a mock client. Go gateway, browser, full record and proxy streaming qualification still requires the pinned compiler and real browser/proxy hosts. Application transaction durability and immutability are integration responsibilities.

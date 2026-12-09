@@ -1,17 +1,34 @@
 # Actual validation report
 
-## Current Go 1.27.5 source candidate (2026-12-09)
+## Runnable example follow-up (2026-12-09)
+
+| Check | Actual result |
+|---|---|
+| `go version` with `GOTOOLCHAIN=local` | Go 1.27.5 darwin/arm64 |
+| `make check-go` | PASS |
+| `go build ./...` | PASS |
+| `go build ./examples/hardenedapp/cmd/demo` | PASS |
+| `make pq-assets` | PASS: Go ML-KEM WASM and matching `wasm_exec.js` built |
+| Go tests, race/vet, browser execution, native/WASM interoperability | NOT RUN in this follow-up |
+
+The browser build initially exposed that `toolchain go1.27.5` made Go 1.27.5
+request a `go mod tidy` edit removing that redundant directive. The module
+retains the exact `go 1.27.5` version and `scripts/check-go.sh` enforces the
+exact compiler. The directive was removed so native and WASM builds work
+without modifying `go.mod` during compilation.
+
+## Initial Go 1.27.5 environment report (superseded where noted above)
 
 | Check | Actual result |
 |---|---|
 | Official stable version lookup | Go 1.27.5 listed on https://go.dev/dl/; recorded SHA-256 checksums for Linux/macOS amd64 and arm64 |
-| `scripts/install-go.sh` | BLOCKED: curl (6), could not resolve host go.dev |
+| `scripts/install-go.sh` | BLOCKED at that time: curl (6), could not resolve host go.dev |
 | `make test` | Correctly BLOCKED at exact-version preflight; no Go compilation was attempted on Go 1.23.2 |
 | `node tests/download.mjs` | PASS: segmented read, demand-driven pulls, cancellation, session change, short chunk, revision conflict, abort, bad parameters, empty resource; mock transport |
 | `node tests/combiner.mjs` | PASS: Python-generated independent framing/HMAC fixtures, actual WebCrypto helper functions, two chains, two confirmations, receipt and four mutated inputs |
 | Shell, Python and JS syntax | PASS; Go formatting/parser completed, not type checking |
 | OpenSSL 3.5.5 ML-KEM-768 encapsulate/decapsulate | PASS: 1088-byte ciphertext, matching 32-byte secrets, OpenSSL only |
-| Go native ML-KEM, WASM, new Go unit tests, live proxy and browser tests | NOT RUN: pinned toolchain unavailable |
+| Go native ML-KEM, WASM, new Go unit tests, live proxy and browser tests | NOT RUN at that time: pinned toolchain unavailable |
 
 The test scripts and release targets are authored for the exact current source. No prior Go coverage, load or proxy results are being attributed to this source candidate. The following sections preserve earlier checkpoint-release test history.
 
@@ -53,7 +70,7 @@ AMD EPYC 9V74; Go benchmark GOMAXPROCS 5, one-second bench runs. Seal+Open with 
 ## Blocked / untested
 
 - Real Chromium `python3 tests/browser.py`: `net::ERR_BLOCKED_BY_ADMINISTRATOR` at loopback HTTPS. No browser/cookie enforcement certification. Node test checks attributes and SDK logic using a simulated cookie jar and Web Locks API, not browser enforcement.
-- Newer Go download: `GOTOOLCHAIN=go1.24.12 go version` failed DNS (`lookup proxy.golang.org ... connection refused`). Go 1.23 build refuses require-PQ. Common combiner logic and fail-closed gate tested; newer build-tagged crypto/mlkem provider, Go WASM, `make pq-interop` and `make pq-browser` not compiled/executed. OpenSSL ML-KEM-768 test-provider primitives were separately checked (1184-byte public key, 1088-byte ciphertext, 32-byte matching secret); this is not Go/JS PQ interoperability.
+- Earlier pinned Go download was blocked by DNS. This follow-up now compiles all native packages and the Go/WASM provider with Go 1.27.5, but `make pq-interop`, `make pq-wasm-interop`, and `make pq-browser` remain unrun. OpenSSL ML-KEM-768 test-provider primitives were separately checked (1184-byte public key, 1088-byte ciphertext, 32-byte matching secret); this is not Go/JS PQ interoperability.
 - Other browsers/platforms, remote backend/network, target systemd, distributed HA, external anti-rollback, long-duration edge/load/DoS, formal proofs, side channels and external audit remain unqualified. Strict entropy channel is not connected to HTTP. Local journal cannot detect malicious restoration of a valid older state.
 
 **Release verdict:** functional research candidate; production cryptographic release blocked. See Tasks.md for release gate ownership and precise outstanding requirements.
@@ -88,7 +105,7 @@ The earlier sections above are historical results from the preceding repository.
 
 ## Still blocked/not qualified
 
-- Modern Go: `make pq-assets` failed because Go 1.23.2 excludes the Go 1.24+ WASM build-tagged source. `curl https://go.dev/dl/` failed to resolve DNS. No successful ML-KEM compile, independent interop, standardized KAT or browser WASM execution is claimed. Use a supported patched Go toolchain on a qualified host and `make release-qualify`.
+- At the time of this earlier report, `make pq-assets` failed because Go 1.23.2 excluded the Go 1.24+ WASM build-tagged source. The follow-up above records successful Go 1.27.5 native/WASM builds; independent interop, standardized KAT and browser execution remain unrun. Use a supported patched Go toolchain and `make release-qualify` for the full qualification matrix.
 - Chromium: real navigation retest returned `net::ERR_BLOCKED_BY_ADMINISTRATOR`. No policy change attempted. Firefox, Playwright WebKit, Safari, mobile and real cookie/Web Locks qualification remain open. Node WebCrypto is not a real browser.
 - A Python/OpenSSL readiness probe for the witness initially failed with a TLS bad-record-MAC error. It was replaced with a bounded TCP readiness probe; the actual Go mTLS client and CLI successfully exercised the witness and independent mTLS unit tests passed. This does not certify arbitrary Python mTLS clients.
 - The reference witness is not itself rollback-proof or HA. Its independent trust domain, actual host fencing, target-network chaos, load, and operational restoration must be qualified. Two directories/processes on one machine are not two independently administered hosts. No transparent WebSocket streaming, scalable adaptive leakage or independently reviewed new trapdoor is implemented.

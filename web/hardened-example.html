@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>EMTP hardened app example</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<main>
+  <h1>EMTP browser example</h1>
+  <p>This local demo uses a pre-provisioned peer credential and hybrid PQ session. It is not an account login or production deployment.</p>
+  <label>Credential ID<input id="credential" value="demo-device" readonly></label>
+  <label>Local demo secret (from the server's state directory)<input id="secret" type="password" autocomplete="off" spellcheck="false"></label>
+  <div><button id="connect">Connect with ML-KEM</button><button id="close" disabled>Disconnect</button></div>
+  <hr>
+  <label>Echo message<textarea id="message">Hello from the browser</textarea></label>
+  <button id="echo" disabled>Send encrypted echo</button>
+  <hr>
+  <label>Choose a file<input id="file" type="file"></label>
+  <button id="upload" disabled>Upload file</button>
+  <label>Uploaded file ID<input id="upload-id" autocomplete="off" spellcheck="false"></label>
+  <div><button id="status" disabled>Check upload status</button><button id="download" disabled>Download file</button><button id="abort" disabled>Abort staged upload</button></div>
+  <pre id="output" aria-live="polite">Disconnected</pre>
+</main>
+<script type="module" src="/example.js"></script>
+</body>
+</html>
