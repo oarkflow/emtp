@@ -1,0 +1,29 @@
+[Unit]
+Description=EMTP independent checkpoint witness
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=emtp-witness
+Group=emtp-witness
+StateDirectory=emtp-witness
+StateDirectoryMode=0700
+UMask=0077
+ExecStart=/usr/local/bin/emtp-witness -journal /var/lib/emtp-witness/state.journal -key-file /etc/emtp-witness/state.key -addr 10.0.0.10:9443 -cert /etc/emtp-witness/server.pem -key /etc/emtp-witness/server.key -client-ca /etc/emtp-witness/client-ca.pem -acl /etc/emtp-witness/acl.json serve
+Restart=on-failure
+RestartSec=5s
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+CapabilityBoundingSet=
+ReadWritePaths=/var/lib/emtp-witness
+TimeoutStopSec=20s
+
+[Install]
+WantedBy=multi-user.target

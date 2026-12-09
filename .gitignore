@@ -1,0 +1,13 @@
+/emtp-server
+/cert.pem
+/key.pem
+*.key
+.env
+__pycache__/
+/emtpctl
+/web/mlkem.wasm
+/web/wasm_exec.js
+*.spent
+*.journal
+
+/emtp-witness

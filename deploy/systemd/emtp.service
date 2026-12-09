@@ -1,0 +1,30 @@
+[Unit]
+Description=EMTP protected application transport
+After=network.target
+
+[Service]
+Type=simple
+User=emtp
+Group=emtp
+LoadCredential=proxy-token:/etc/emtp/secrets/proxy-token
+LoadCredential=credentials.json:/etc/emtp/secrets/credentials.json
+ExecStart=/usr/local/bin/emtp-server -ingress proxy -addr 127.0.0.1:8080 -origin https://secure.example.com -trusted-proxies 127.0.0.1/32 -proxy-token-file %d/proxy-token -credentials-file %d/credentials.json
+Restart=on-failure
+RestartSec=3
+TimeoutStopSec=20
+NoNewPrivileges=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectSystem=strict
+ProtectHome=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+CapabilityBoundingSet=
+UMask=0077
+LimitCORE=0
+
+[Install]
+WantedBy=multi-user.target

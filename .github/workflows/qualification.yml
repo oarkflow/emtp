@@ -1,0 +1,33 @@
+name: EMTP engineering checks
+on: [workflow_dispatch, push, pull_request]
+permissions:
+  contents: read
+jobs:
+  go-tests:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.27.5'
+          cache: false
+      - name: Verify current Go and compile PQ assets
+        run: |
+          bash scripts/check-go.sh
+          go version
+          make pq-assets test js-test
+          go test -run '^TestPQHandshake$' -count=1 -v . | tee pq-test.log
+          grep -q '^--- PASS: TestPQHandshake' pq-test.log
+      - name: Build binaries
+        run: make build admin witness
+  # A separately provisioned approved host must have patched Go, OpenSSL 3.5+,
+  # Nginx, Apache, Node 22+, Python Playwright and the three browser engines.
+  # Only trusted repository maintainers should dispatch to this runner.
+  full-qualification:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: [self-hosted, linux, emtp-qualification]
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - run: make release-qualify
